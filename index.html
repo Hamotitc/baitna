@@ -504,7 +504,7 @@ function renderList(){
   for(const e of list){
     if(e.date!==d){d=e.date;const tot=list.filter(x=>x.date===d).reduce((s,x)=>s+x.amount,0);h+=`<div class="day"><span>${esc(dayName(d))}</span><span>${fmt(tot)} ج</span></div>`}
     const c=CM[e.cat];
-    h+=`<button type="button" class="ex" data-id="${esc(e.id)}">${ico(e.cat)}<span class="b"><span class="n">${esc(c?c.name:'بند')}</span><span class="m">${esc([e.note,e.spread>1?`مقسّم على ${e.spread.toLocaleString('ar-EG')} أسابيع`:'',e.gid&&e.total?`من فاتورة ${fmt(e.total)} ج`:'',names[e.by]].filter(Boolean).join(' · '))||'&nbsp;'}</span></span><strong>${fmt(e.amount)} ج</strong></button>`;
+    h+=`<button type="button" class="ex" data-id="${esc(e.id)}">${ico(e.cat)}<span class="b"><span class="n">${esc(c?c.name:'بند')}</span><span class="m">${esc([e.note,e.gid&&e.total?`من فاتورة ${fmt(e.total)} ج`:'',names[e.by]].filter(Boolean).join(' · '))||'&nbsp;'}</span></span><strong>${fmt(e.amount)} ج</strong></button>`;
   }
   $('list').innerHTML=h;
 }
