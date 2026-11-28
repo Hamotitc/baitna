@@ -187,6 +187,26 @@ tfoot td{font-weight:600;border-bottom:0}
 .gate .link{border:0;background:none;color:var(--pri);margin-top:10px;font-size:15px;text-decoration:underline}
 .inst{border:0;background:var(--track);color:var(--pri);border-radius:12px;height:36px;padding:0 12px;font-size:13.5px;font-weight:600;margin-inline-start:auto}
 .out{border:0;background:none;color:var(--mut);width:100%;margin-top:10px;height:44px;font-size:14.5px}
+.set .hide{width:38px;height:38px;border:0;border-radius:12px;background:var(--track);color:var(--mut);display:grid;place-items:center;flex:none}
+.set .hide svg.i{width:18px;height:18px}.set .hide.sure{background:var(--over);color:#fff}
+.set .sub-r{padding-inline-start:46px}
+.addcat{width:100%;height:50px;margin-top:10px;border:1.5px dashed var(--line);border-radius:16px;background:transparent;color:var(--pri);font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
+.hid-h{margin:16px 0 0;font-size:13px;color:var(--mut)}
+.set .r.hid{opacity:.75}
+.ncprev{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--track);margin-bottom:12px;font-weight:600}
+#newCatSheet .ncin{width:100%;height:50px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:0 12px;font-size:16px;margin-bottom:10px}
+#newCatSheet .ncrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#newCatSheet .ncrow label{display:grid;gap:4px;font-size:12.5px;color:var(--mut)}
+#newCatSheet .ncrow input{width:100%;height:48px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:0 12px;font-size:16px;text-align:start}
+.nclbl{margin:14px 0 8px;font-size:13px;color:var(--mut)}
+.picks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pk{height:46px;border-radius:13px;border:1.5px solid transparent;background:var(--track);color:var(--mut);display:grid;place-items:center}
+.pk.on{border-color:currentColor;background:var(--card)}
+.dots{display:flex;flex-wrap:wrap;gap:10px}
+.dot{width:34px;height:34px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.dot.on{box-shadow:0 0 0 2.5px var(--ink)}
+#newCatSheet .chk{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:15px}
+#newCatSheet .chk input{width:20px;height:20px;accent-color:var(--pri)}
 @media(max-width:400px){.hero{grid-template-columns:112px minmax(0,1fr);gap:14px}.ring{width:112px;height:112px}.ring b{font-size:19px}.mon h1{font-size:18px;min-width:7.5em}.wk{grid-template-columns:6.2em minmax(0,1fr) minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -297,6 +317,19 @@ tfoot td{font-weight:600;border-bottom:0}
   <button type="button" class="out" id="signOut">تسجيل خروج</button>
 </form>
 
+<form class="sheet set" id="newCatSheet" autocomplete="off">
+  <div class="grab"></div>
+  <div class="sh"><h3>بند جديد</h3><button type="button" class="ib" id="ncBack" aria-label="رجوع"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="sub-h" id="ncSub"></p>
+  <div class="ncprev" id="ncPrev"></div>
+  <input class="ncin" id="ncName" placeholder="اسم البند — مثلاً: مواصلات" maxlength="30" aria-label="اسم البند">
+  <div class="ncrow"><label>المبلغ في الشهر<input id="ncAmt" inputmode="numeric" placeholder="٠"></label><label>ليميت أسبوعي (اختياري)<input id="ncWk" inputmode="numeric" placeholder="من غير"></label></div>
+  <p class="nclbl">الأيقونة</p><div class="picks" id="ncIcons"></div>
+  <p class="nclbl">اللون</p><div class="dots" id="ncTints"></div>
+  <label class="chk"><input type="checkbox" id="ncKids"> ضمن مصاريف العيال</label>
+  <p class="err" id="ncErr"></p>
+  <div class="acts"><button class="btn" id="ncSave">إضافة البند</button></div>
+</form>
 <div class="toast" id="toast" role="status"></div>
 <div class="gate" id="gate"><svg class="lg" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a827d"/><stop offset="1" stop-color="#245a56"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#lg2)"/><path d="M120 250 L256 138 L392 250 V378 a26 26 0 0 1 -26 26 H146 a26 26 0 0 1 -26 -26 Z" fill="none" stroke="#fff" stroke-width="28" stroke-linejoin="round"/><circle cx="256" cy="310" r="58" fill="#f6c46a"/><circle cx="256" cy="310" r="38" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="10"/></svg><h1>بيتنا</h1><p>ميزانية البيت بتاعتنا — سجّلوا مصروفكم وتابعوا الشهر سوا</p><button type="button" class="gbtn" id="gIn"><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>دخول بحساب جوجل</button><p class="err" id="gErr"></p><button type="button" class="link" id="gOut" hidden>دخول بحساب تاني</button></div>
 
@@ -315,8 +348,19 @@ diapers:'M3 7h18v3a9 9 0 0 1-18 0zM3 10.5h4M17 10.5h4M9.5 15.5c1.2.9 3.8.9 5 0',
 meds:'M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7zM7 7l7 7',
 mobile:'M8 2.5h8A1.5 1.5 0 0 1 17.5 4v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18.5h2',
 utils:'M13 2.5L5 13.5h6l-1 8 8-11h-6z',
-emergency:'M12 2.5l7.5 3v6c0 4.6-3.2 8.4-7.5 10-4.3-1.6-7.5-5.4-7.5-10v-6zM12 8v4.5M12 15.6v.4'};
-const CATS=[
+emergency:'M12 2.5l7.5 3v6c0 4.6-3.2 8.4-7.5 10-4.3-1.6-7.5-5.4-7.5-10v-6zM12 8v4.5M12 15.6v.4',
+car:'M5 16h14M6.5 16v2.5M17.5 16v2.5M4 16v-3.5l2-5.5h12l2 5.5V16M4 12.5h16M7.5 14.2h.01M16.5 14.2h.01',
+heart:'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+gift:'M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5c-1.5-3-5-3.5-5-1.5S10 7.5 12 7.5zM12 7.5c1.5-3 5-3.5 5-1.5S14 7.5 12 7.5z',
+book:'M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10',
+cup:'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5V6M11 3.5V6M14 3.5V6',
+shirt:'M8.5 4L4 7l2 3.5 2-1V20h8V9.5l2 1L20 7l-4.5-3c-.5 1.5-1.8 2.5-3.5 2.5S9 5.5 8.5 4z',
+home:'M4 11l8-6.5 8 6.5M6 9.5V20h12V9.5M10 20v-5h4v5',
+ball:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5M12 3.5C9.5 6 8.5 9 8.5 12s1 6 3.5 8.5',
+tag:'M3.5 12.5V4.5h8l9 9-8 8zM8 8.5h.01'};
+const ICON_KEYS=Object.keys(IC);
+const TINTS=[['#fde9d8','#43301f','#c0611d','#f0a66b'],['#dcf0f3','#1d3a40','#26879a','#7cd0de'],['#efe7fb','#352b48','#7a58b6','#bfa6ec'],['#fbe5ed','#452935','#b64e78','#ee9bbd'],['#e2f1ea','#1f3a30','#2f866a','#86d3b5'],['#ebe9e5','#2e2c29','#6a645d','#c4bdb4'],['#fcf1cf','#3d3417','#a8820d','#e9c860'],['#e5e9f6','#262d47','#4a5ba0','#a3b2ee'],['#fde4e1','#46241f','#c24a3a','#f19a8c'],['#e0eef7','#1d3242','#2f6f99','#8cc2e6']].map(t=>({bg:`light-dark(${t[0]},${t[1]})`,fg:`light-dark(${t[2]},${t[3]})`}));
+const BASE=[
 {id:'food',name:'أكل وشرب',short:'أكل وشرب',budget:4000,weekly:1000,bg:'light-dark(#fde9d8,#43301f)',fg:'light-dark(#c0611d,#f0a66b)'},
 {id:'clean',name:'مستلزمات نظافة',short:'نظافة',budget:700,weekly:175,bg:'light-dark(#dcf0f3,#1d3a40)',fg:'light-dark(#26879a,#7cd0de)'},
 {id:'milk',name:'لبن يحيى',short:'لبن يحيى',budget:4200,group:'kids',sub:'١٠ علب',bg:'light-dark(#efe7fb,#352b48)',fg:'light-dark(#7a58b6,#bfa6ec)'},
@@ -325,11 +369,19 @@ const CATS=[
 {id:'mobile',name:'موبايلات',short:'موبايلات',budget:700,bg:'light-dark(#ebe9e5,#2e2c29)',fg:'light-dark(#6a645d,#c4bdb4)'},
 {id:'utils',name:'فواتير البيت',short:'فواتير',budget:1000,sub:'غاز · كهرباء · مياه · نت',bg:'light-dark(#fcf1cf,#3d3417)',fg:'light-dark(#a8820d,#e9c860)'},
 {id:'emergency',name:'طوارئ',short:'طوارئ',budget:5000,bg:'light-dark(#e5e9f6,#262d47)',fg:'light-dark(#4a5ba0,#a3b2ee)'}];
-const CM=Object.fromEntries(CATS.map(c=>[c.id,c]));
+let catDefs={custom:[],hidden:{}},ALL=[...BASE],CM={},CATS=[];
+// a category shows in a month from its start month on, until hidden; it still shows in a month where it has spending
+function rebuildCats(){
+  const tint=i=>TINTS[(+i||0)%TINTS.length];
+  ALL=[...BASE,...(catDefs.custom||[]).filter(c=>c&&typeof c.id==='string'&&c.name).map(c=>({id:c.id,name:String(c.name).slice(0,30),short:String(c.name).slice(0,14),budget:+c.budget||0,weekly:+c.weekly||0,group:c.kids?'kids':undefined,icon:IC[c.icon]?c.icon:'tag',...tint(c.tint),from:String(c.from||''),custom:true}))];
+  CM=Object.fromEntries(ALL.map(c=>[c.id,c]));
+}
+function catsFor(m){const hid=catDefs.hidden||{};return ALL.filter(c=>(!c.from||c.from<=m)&&(!hid[c.id]||hid[c.id]>m||exps.some(e=>e.cat===c.id&&e.month===m)))}
+rebuildCats();CATS=[...BASE];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const svg=d=>`<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
-const ico=(id,sz)=>{const c=CM[id]||CATS[0];return `<span class="ico" style="background:${c.bg};color:${c.fg}${sz?';width:'+sz+'px;height:'+sz+'px':''}">${svg(IC[c.id])}</span>`};
+const ico=(id,sz)=>{const c=CM[id]||{id:'tag',icon:'tag',...TINTS[5]};return `<span class="ico" style="background:${c.bg};color:${c.fg}${sz?';width:'+sz+'px;height:'+sz+'px':''}">${svg(IC[c.icon||c.id]||IC.tag)}</span>`};
 const fmt=n=>Math.round(n).toLocaleString('ar-EG');
 const sgn=n=>(n>0?'+':'−')+fmt(Math.abs(n));
 const pad=n=>String(n).padStart(2,'0');
@@ -454,6 +506,7 @@ function renderDash(){
 }
 
 function render(){
+  CATS=catsFor(month);buildPickers();
   $('mname').textContent=monName(month);
   const dash=location.hash==='#dashboard';
   $('vMain').hidden=dash;$('vDash').hidden=!dash;$('tMain').classList.toggle('on',!dash);$('tDash').classList.toggle('on',dash);
@@ -474,7 +527,13 @@ function failMsg(err){if(err?.code==='permission-denied')return'الحساب د�
   if(err?.code==='resource-exhausted')return'وصلنا للحد المجاني النهارده — جرّب بكرة';return'معرفتش أحفظ دلوقتي، جرّب تاني'}
 
 // add expense
-$('chips').innerHTML=CATS.map(c=>`<button type="button" class="chip" data-c="${c.id}">${ico(c.id)}<span>${esc(c.short)}</span></button>`).join('');
+let pickKey='';
+function buildPickers(){
+  const key=CATS.map(c=>c.id+c.short).join('|');if(key===pickKey)return;pickKey=key;
+  $('chips').innerHTML=CATS.map(c=>`<button type="button" class="chip" data-c="${esc(c.id)}">${ico(c.id)}<span>${esc(c.short)}</span></button>`).join('');
+  if(cat)document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.c===cat));
+  if(openS!==$('moveSheet')){const opts=CATS.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');$('mvFrom').innerHTML=opts;$('mvTo').innerHTML=opts}
+}
 function setCat(id){cat=id;document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.c===id));live()}
 $('chips').onclick=e=>{const b=e.target.closest('.chip');b&&setCat(b.dataset.c)};
 function live(){
@@ -518,8 +577,6 @@ $('del').onclick=async()=>{
 };
 
 // reallocation
-const opts=CATS.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
-$('mvFrom').innerHTML=opts;$('mvTo').innerHTML=opts;
 function mvLive(){
   const f=CM[$('mvFrom').value],t=CM[$('mvTo').value],a=+latin($('mvAmt').value)||0,el=$('mvLive');el.className='live';
   if(f===t){el.className='live warn';el.textContent='اختار بندين مختلفين';return}
@@ -555,9 +612,60 @@ $('openSet').onclick=()=>{
   if(isPast(month)){toast('ميزانية الشهور اللي فاتت محفوظة زي ما هي ومينفعش تتعدل');return}
   $('setErr').textContent='';
   $('setSub').textContent=`التعديل هيسري من ${monName(month)} وطالع، والشهور اللي فاتت مش هتتغير. النقل بين البنود بيتحسب فوق الأرقام دي.`;
-  $('setRows').innerHTML=CATS.map(c=>`<div class="r">${ico(c.id,36)}<label for="b_${c.id}">${esc(c.name)}<span class="sub">في الشهر</span></label><input id="b_${c.id}" inputmode="numeric" value="${orig(c)}"></div>`+
-    (c.weekly?`<div class="r" style="padding-inline-start:46px"><label for="w_${c.id}">ليميت الأسبوع<span class="sub">${esc(c.short)}</span></label><input id="w_${c.id}" inputmode="numeric" value="${baseWeekly(c)}"></div>`:'')).join('');
-  openSheet($('setSheet'));
+  renderSetRows();openSheet($('setSheet'));
+};
+function renderSetRows(){
+  const hid=catDefs.hidden||{};
+  const hidden=ALL.filter(c=>hid[c.id]&&hid[c.id]<=month);
+  $('setRows').innerHTML=CATS.map(c=>`<div class="r">${ico(c.id,36)}<label for="b_${esc(c.id)}">${esc(c.name)}<span class="sub">في الشهر</span></label><input id="b_${esc(c.id)}" inputmode="numeric" value="${orig(c)}"><button type="button" class="hide" data-hide="${esc(c.id)}" aria-label="إخفاء ${esc(c.name)}">${svg('M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9.5 6-.5.8-1.6 2.3-3.2 3.7M6.6 7.6C4.6 9 3.2 10.9 2.5 12c1 1.5 4.5 6 9.5 6 1.6 0 3-.4 4.3-1.1M9.9 10a3 3 0 0 0 4.2 4.2')}</button></div>`+
+    (c.weekly?`<div class="r sub-r"><label for="w_${esc(c.id)}">ليميت الأسبوع<span class="sub">${esc(c.short)}</span></label><input id="w_${esc(c.id)}" inputmode="numeric" value="${baseWeekly(c)}"></div>`:'')).join('')+
+    `<button type="button" class="addcat" id="openNewCat">${svg('M12 5v14M5 12h14')}بند جديد</button>`+
+    (hidden.length?`<p class="hid-h">بنود مخفية</p>`+hidden.map(c=>`<div class="r hid">${ico(c.id,36)}<label>${esc(c.name)}<span class="sub">مخفي من ${esc(monName(hid[c.id]))}</span></label><button type="button" class="mini" data-show="${esc(c.id)}">إظهار</button></div>`).join(''):'');
+}
+async function saveCatDefs(next,msg){
+  if(!db){$('setErr').textContent='البيانات مش متاحة دلوقتي';return false}
+  try{await db.doc('settings/categories').set(next);catDefs=next;rebuildCats();render();toast(msg);return true}catch(e){toast(failMsg(e),'over');return false}
+}
+let hideArm=null;
+$('setRows').onclick=async ev=>{
+  const h=ev.target.closest('[data-hide]'),sh=ev.target.closest('[data-show]'),n=ev.target.closest('#openNewCat');
+  if(n){openNewCat();return}
+  if(h){const id=h.dataset.hide,c=CM[id];
+    if(hideArm!==id){hideArm=id;h.classList.add('sure');toast(`اضغط تاني عشان تخفي «${c.name}» من ${monName(month)} وطالع`);return}
+    hideArm=null;const next={custom:catDefs.custom||[],hidden:{...(catDefs.hidden||{}),[id]:month}};
+    if(await saveCatDefs(next,`«${c.name}» اتخفى ✓`))renderSetRows();return}
+  if(sh){const id=sh.dataset.show,hid={...(catDefs.hidden||{})};delete hid[id];
+    if(await saveCatDefs({custom:catDefs.custom||[],hidden:hid},`«${CM[id].name}» رجع ✓`))renderSetRows()}
+};
+// new category
+let ncIcon='tag',ncTint=8;
+function openNewCat(){
+  $('ncErr').textContent='';$('ncName').value='';$('ncAmt').value='';$('ncWk').value='';$('ncKids').checked=false;ncIcon='tag';ncTint=8;
+  $('ncIcons').innerHTML=ICON_KEYS.map(k=>`<button type="button" class="pk" data-ic="${k}" aria-label="${k}">${svg(IC[k])}</button>`).join('');
+  $('ncTints').innerHTML=TINTS.map((t,i)=>`<button type="button" class="dot" data-t="${i}" style="background:${t.fg}" aria-label="لون ${i+1}"></button>`).join('');
+  $('ncSub').textContent=`البند هيظهر من ${monName(month)} وطالع`;
+  ncSync();openSheet($('newCatSheet'));setTimeout(()=>$('ncName').focus(),250);
+}
+function ncSync(){
+  const t=TINTS[ncTint];$('ncPrev').innerHTML=`<span class="ico" style="background:${t.bg};color:${t.fg}">${svg(IC[ncIcon])}</span><span>${esc($('ncName').value.trim()||'اسم البند')}</span>`;
+  document.querySelectorAll('#ncIcons .pk').forEach(b=>{b.classList.toggle('on',b.dataset.ic===ncIcon);b.style.color=b.dataset.ic===ncIcon?t.fg:''});
+  document.querySelectorAll('#ncTints .dot').forEach(b=>b.classList.toggle('on',+b.dataset.t===ncTint));
+}
+$('ncName').oninput=ncSync;
+$('ncIcons').onclick=e=>{const b=e.target.closest('[data-ic]');if(b){ncIcon=b.dataset.ic;ncSync()}};
+$('ncTints').onclick=e=>{const b=e.target.closest('[data-t]');if(b){ncTint=+b.dataset.t;ncSync()}};
+$('ncBack').onclick=()=>{closeSheet();renderSetRows();openSheet($('setSheet'))};
+$('newCatSheet').onsubmit=async ev=>{ev.preventDefault();
+  const name=$('ncName').value.trim(),amt=+latin($('ncAmt').value),wk=$('ncWk').value.trim()?+latin($('ncWk').value):0,err=$('ncErr');
+  if(!name){err.textContent='اكتب اسم البند';$('ncName').focus();return}
+  if(ALL.some(c=>c.name===name)){err.textContent='فيه بند بنفس الاسم';return}
+  if(!(amt>=0)||$('ncAmt').value.trim()===''){err.textContent='اكتب المبلغ الشهري';return}
+  if(!(wk>=0)){err.textContent='راجع الليميت الأسبوعي';return}
+  const def={id:'c'+Date.now().toString(36),name:name.slice(0,30),budget:amt,weekly:wk,icon:ncIcon,tint:ncTint,kids:$('ncKids').checked,from:month};
+  $('ncSave').disabled=true;
+  const ok=await saveCatDefs({custom:[...(catDefs.custom||[]),def],hidden:catDefs.hidden||{}},`«${def.name}» اتضاف ✓`);
+  $('ncSave').disabled=false;
+  if(ok){closeSheet();renderSetRows();openSheet($('setSheet'))}
 };
 $('setSheet').onsubmit=async ev=>{ev.preventDefault();
   if(!db){$('setErr').textContent='البيانات مش متاحة دلوقتي';return}
@@ -612,6 +720,7 @@ function startData(){
   },()=>{});
   db.collection('budgets').onSnapshot(s=>{const v={};s.docs.forEach(d=>{if(okM(d.id))v[d.id]=d.data()});vers=v;render()},()=>{});
   db.doc('settings/budget').onSnapshot(s=>{base=s.exists?s.data():null;render()},()=>{});
+  db.doc('settings/categories').onSnapshot(s=>{const d=s.exists?s.data():null;catDefs={custom:Array.isArray(d?.custom)?d.custom:[],hidden:d?.hidden&&typeof d.hidden==='object'?d.hidden:{}};rebuildCats();render();if(openS===$('setSheet'))renderSetRows()},()=>{});
   db.collection('users').onSnapshot(s=>{s.docs.forEach(d=>{names[d.id]=String(d.data().name||'').split(' ')[0]});render()},()=>{});
 }
 // install prompt + service worker
