@@ -211,6 +211,10 @@ tfoot td{font-weight:600;border-bottom:0}
 .dot.on{box-shadow:0 0 0 2.5px var(--ink)}
 #newCatSheet .chk{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:15px}
 #newCatSheet .chk input{width:20px;height:20px;accent-color:var(--pri)}
+.spread{display:flex;align-items:center;gap:8px;margin:-2px 0 10px;font-size:14px;color:var(--mut)}
+.seg{display:flex;flex:1;background:var(--track);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;height:36px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-size:14px}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0/.08)}
 @media(max-width:400px){.hero{grid-template-columns:112px minmax(0,1fr);gap:14px}.ring{width:112px;height:112px}.ring b{font-size:19px}.mon h1{font-size:18px;min-width:7.5em}.wk{grid-template-columns:6.2em minmax(0,1fr) minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -284,6 +288,7 @@ tfoot td{font-weight:600;border-bottom:0}
   <div class="sh"><h3 id="addTitle">مصروف جديد</h3><button type="button" class="ib close" aria-label="قفل"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="amtin"><input id="amt" inputmode="decimal" placeholder="٠" aria-label="المبلغ"><span>جنيه</span></div>
   <div class="chips" id="chips"></div>
+  <div class="spread" id="spreadRow" hidden><span>قسّمه على</span><div class="seg" id="spreadOpts"><button type="button" data-n="1">أسبوع</button><button type="button" data-n="2">٢</button><button type="button" data-n="3">٣</button><button type="button" data-n="4">٤</button></div><span>أسابيع</span></div>
   <div class="live" id="live"></div>
   <div class="fld">
     <input type="date" id="date" aria-label="التاريخ">
@@ -422,7 +427,8 @@ const budget=(c,m=month)=>orig(c,m)+moveDelta(c.id,m);
 const weekly=(c,m=month)=>{const w=baseWeekly(c,m),o=orig(c,m);return w>0&&o>0?Math.max(0,w*budget(c,m)/o):w};
 const monthExps=(m=month)=>exps.filter(e=>e.month===m);
 const spentM=(id,m=month,skip)=>exps.reduce((s,e)=>e.cat===id&&e.month===m&&e.id!==skip?s+e.amount:s,0);
-const spentIn=(id,a,b,skip)=>exps.reduce((s,e)=>e.cat===id&&e.date>=a&&e.date<=b&&e.id!==skip?s+e.amount:s,0);
+const partsOf=e=>{const n=e.spread>1?e.spread:1;if(n===1)return[[e.date,e.amount]];const w=wkStart(pd(e.date));return Array.from({length:n},(_,i)=>[i?iso(addD(w,7*i)):e.date,e.amount/n])};
+const spentIn=(id,a,b,skip)=>exps.reduce((s,e)=>{if(e.cat!==id||e.id===skip)return s;for(const[d,v]of partsOf(e))if(d>=a&&d<=b)s+=v;return s},0);
 const level=p=>p>=1?'over':p>=.8?'warn':'ok';
 const isPast=m=>m<nowM();
 
@@ -474,7 +480,7 @@ function renderList(){
   for(const e of list){
     if(e.date!==d){d=e.date;const tot=list.filter(x=>x.date===d).reduce((s,x)=>s+x.amount,0);h+=`<div class="day"><span>${esc(dayName(d))}</span><span>${fmt(tot)} ج</span></div>`}
     const c=CM[e.cat];
-    h+=`<button type="button" class="ex" data-id="${esc(e.id)}">${ico(e.cat)}<span class="b"><span class="n">${esc(c?c.name:'بند')}</span><span class="m">${esc([e.note,names[e.by]].filter(Boolean).join(' · '))||'&nbsp;'}</span></span><strong>${fmt(e.amount)} ج</strong></button>`;
+    h+=`<button type="button" class="ex" data-id="${esc(e.id)}">${ico(e.cat)}<span class="b"><span class="n">${esc(c?c.name:'بند')}</span><span class="m">${esc([e.note,e.spread>1?`مقسّم على ${e.spread.toLocaleString('ar-EG')} أسابيع`:'',names[e.by]].filter(Boolean).join(' · '))||'&nbsp;'}</span></span><strong>${fmt(e.amount)} ج</strong></button>`;
   }
   $('list').innerHTML=h;
 }
@@ -562,23 +568,27 @@ function buildPickers(){
   if(cat)document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.c===cat));
   if(openS!==$('moveSheet')){const opts=CATS.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');$('mvFrom').innerHTML=opts;$('mvTo').innerHTML=opts}
 }
-function setCat(id){cat=id;document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.c===id));live()}
+let spread=1;
+function setCat(id){cat=id;$('addErr').textContent='';document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.c===id));live()}
+function setSpread(n){spread=n;document.querySelectorAll('#spreadOpts button').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));live()}
+$('spreadOpts').onclick=e=>{const b=e.target.closest('[data-n]');b&&setSpread(+b.dataset.n)};
 $('chips').onclick=e=>{const b=e.target.closest('.chip');b&&setCat(b.dataset.c)};
 function live(){
-  const el=$('live'),c=CM[cat];el.className='live';el.textContent='';if(!c)return;
+  const el=$('live'),c=CM[cat];el.className='live';el.textContent='';$('spreadRow').hidden=true;if(!c)return;
   const amt=+latin($('amt').value)||0,d=$('date').value||iso(new Date()),m=monthOf(d);
-  if(weekly(c,m)>0){const ws=wkStart(pd(d)),lim=weekly(c,m),sp=spentIn(c.id,iso(ws),iso(addD(ws,6)),editId)+amt,h=limitHint(sp,lim);
-    el.className='live '+(h.lv==='ok'?'':h.lv);el.textContent=`${c.short} الأسبوع ده: ${fmt(sp)} من ${fmt(lim)} ج${h.txt?' — '+h.txt:''}`}
+  const wkC=weekly(c,m)>0;$('spreadRow').hidden=!wkC;
+  if(wkC){const ws=wkStart(pd(d)),lim=weekly(c,m),n=spread>1?spread:1,sp=spentIn(c.id,iso(ws),iso(addD(ws,6)),editId)+amt/n,h=limitHint(sp,lim);
+    el.className='live '+(h.lv==='ok'?'':h.lv);el.textContent=`${c.short} الأسبوع ده: ${fmt(sp)} من ${fmt(lim)} ج${n>1?` (نصيبه ${fmt(amt/n)} ج في الأسبوع)`:''}${h.txt?' — '+h.txt:''}`}
   else{const sp=spentM(c.id,m,editId)+amt,b=budget(c,m);
     el.className='live '+(sp>b?'over':'');el.textContent=sp>b?`كده هتعدوا ميزانية ${c.name} بـ ${fmt(sp-b)} ج`:`باقي في ${c.name} بعد المصروف ده: ${fmt(b-sp)} ج`}
 }
-$('amt').oninput=live;$('date').onchange=live;
+$('amt').oninput=()=>{$('addErr').textContent='';live()};$('date').onchange=live;
 function openAdd(e){
   editId=e?.id||null;delArm=false;$('addErr').textContent='';
   $('addTitle').textContent=editId?'تعديل مصروف':'مصروف جديد';
   $('amt').value=e?String(e.amount):'';$('date').value=e?.date||(month===nowM()?iso(new Date()):periodOf(month).a);$('note').value=e?.note||'';
   $('del').hidden=!editId;$('del').classList.remove('sure');$('del').querySelector('span').textContent='حذف';
-  setCat(e?.cat||null);openSheet($('addSheet'));if(!e)setTimeout(()=>$('amt').focus(),250);
+  spread=e?.spread>1?e.spread:1;setSpread(spread);setCat(e?.cat||null);openSheet($('addSheet'));if(!e)setTimeout(()=>$('amt').focus(),250);
 }
 $('openAdd').onclick=()=>openAdd();
 $('list').onclick=ev=>{const b=ev.target.closest('.ex');if(!b)return;const e=exps.find(x=>x.id===b.dataset.id);e&&openAdd(e)};
@@ -592,8 +602,9 @@ $('addSheet').onsubmit=async ev=>{ev.preventDefault();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){err.textContent='اختار التاريخ';return}
   if(!db){err.textContent='البيانات مش متاحة دلوقتي — لازم تكون مسجّل دخول';return}
   const c=CM[cat],m=monthOf(d),data={amount:Math.round(amt*100)/100,cat,date:d,month:m,note:$('note').value.trim().slice(0,80),by:me||'',ts:Date.now()};
+  if(weekly(c,m)>0&&spread>1)data.spread=spread;
   const old=editId?exps.find(x=>x.id===editId):null;if(old?.by)data.by=old.by;
-  let h=null;if(weekly(c,m)>0){const ws=wkStart(pd(d));h=limitHint(spentIn(cat,iso(ws),iso(addD(ws,6)),editId)+data.amount,weekly(c,m))}
+  let h=null;if(weekly(c,m)>0){const ws=wkStart(pd(d));h=limitHint(spentIn(cat,iso(ws),iso(addD(ws,6)),editId)+data.amount/(data.spread||1),weekly(c,m))}
   $('save').disabled=true;
   try{editId?await db.collection('expenses').doc(editId).set(data):await db.collection('expenses').add(data);
     closeSheet();if(h&&h.lv!=='ok')toast(`${c.short}: ${h.txt}`,h.lv);else toast(editId?'اتعدّل ✓':'اتسجل ✓');
@@ -753,7 +764,7 @@ function startData(){
   const fail=e=>{clearTimeout(t);st.textContent=e?.code==='permission-denied'?'الحساب ده معندوش صلاحية — راجع قواعد Firestore':'حصلت مشكلة في تحميل البيانات'};
   db.collection('expenses').onSnapshot(s=>{
     if(!s.metadata.fromCache){clearTimeout(t);st.textContent=''}
-    exps=s.docs.map(d=>{const x=d.data();return{id:d.id,amount:+x.amount||0,cat:String(x.cat||''),date:String(x.date||''),month:'',note:String(x.note||''),by:String(x.by||''),ts:+x.ts||0}}).filter(e=>okD(e.date));exps.forEach(e=>e.month=monthOf(e.date));
+    exps=s.docs.map(d=>{const x=d.data();return{id:d.id,amount:+x.amount||0,cat:String(x.cat||''),date:String(x.date||''),month:'',note:String(x.note||''),by:String(x.by||''),ts:+x.ts||0,spread:Math.min(8,Math.max(1,Math.floor(+x.spread||1)))}}).filter(e=>okD(e.date));exps.forEach(e=>e.month=monthOf(e.date));
     render();if(openS===$('addSheet'))live();
   },fail);
   db.collection('moves').onSnapshot(s=>{
