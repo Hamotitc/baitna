@@ -219,6 +219,15 @@ tfoot td{font-weight:600;border-bottom:0}
 .notrack{font-size:13px;color:var(--mut);width:110px;text-align:center;flex:none}
 td small{font-weight:400}
 #newCatSheet #ncAmts{grid-template-columns:minmax(0,1fr)}
+.splitbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:42px;margin:-2px 0 10px;border:1.5px dashed var(--line);border-radius:14px;background:transparent;color:var(--pri);font-size:14px;font-weight:500}
+.splitbtn svg.i{width:18px;height:18px}.splitbtn.on{border-style:solid;background:var(--track)}
+.splitbox{margin-bottom:10px;display:grid;gap:6px}
+.srow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:14px;background:var(--track)}
+.srow .sn{flex:1;font-size:15px;font-weight:500}
+.srow input{width:110px;height:42px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 10px;font-size:16px;text-align:center}
+.srow .sj{color:var(--mut);font-size:13px}
+.splithint{margin:0;font-size:13.5px;color:var(--mut);text-align:center;padding:6px}
+.amtlbl{margin:0 0 -6px;text-align:center;font-size:13px;color:var(--mut)}
 @media(max-width:400px){.hero{grid-template-columns:112px minmax(0,1fr);gap:14px}.ring{width:112px;height:112px}.ring b{font-size:19px}.mon h1{font-size:18px;min-width:7.5em}.wk{grid-template-columns:6.2em minmax(0,1fr) minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -290,8 +299,11 @@ td small{font-weight:400}
 <form class="sheet" id="addSheet" autocomplete="off">
   <div class="grab"></div>
   <div class="sh"><h3 id="addTitle">مصروف جديد</h3><button type="button" class="ib close" aria-label="قفل"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="amtlbl" id="amtLbl" hidden>إجمالي الفاتورة</p>
   <div class="amtin"><input id="amt" inputmode="decimal" placeholder="٠" aria-label="المبلغ"><span>جنيه</span></div>
   <div class="chips" id="chips"></div>
+  <button type="button" class="splitbtn" id="splitTgl"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v6M12 10l-6 6M12 10l6 6M6 16v4M18 16v4"/></svg><span>قسّم على أكتر من بند</span></button>
+  <div class="splitbox" id="splitBox" hidden></div>
   <div class="spread" id="spreadRow" hidden><span>قسّمه على</span><div class="seg" id="spreadOpts"><button type="button" data-n="1">أسبوع</button><button type="button" data-n="2">٢</button><button type="button" data-n="3">٣</button><button type="button" data-n="4">٤</button></div><span>أسابيع</span></div>
   <div class="live" id="live"></div>
   <div class="fld">
@@ -492,7 +504,7 @@ function renderList(){
   for(const e of list){
     if(e.date!==d){d=e.date;const tot=list.filter(x=>x.date===d).reduce((s,x)=>s+x.amount,0);h+=`<div class="day"><span>${esc(dayName(d))}</span><span>${fmt(tot)} ج</span></div>`}
     const c=CM[e.cat];
-    h+=`<button type="button" class="ex" data-id="${esc(e.id)}">${ico(e.cat)}<span class="b"><span class="n">${esc(c?c.name:'بند')}</span><span class="m">${esc([e.note,e.spread>1?`مقسّم على ${e.spread.toLocaleString('ar-EG')} أسابيع`:'',names[e.by]].filter(Boolean).join(' · '))||'&nbsp;'}</span></span><strong>${fmt(e.amount)} ج</strong></button>`;
+    h+=`<button type="button" class="ex" data-id="${esc(e.id)}">${ico(e.cat)}<span class="b"><span class="n">${esc(c?c.name:'بند')}</span><span class="m">${esc([e.note,e.spread>1?`مقسّم على ${e.spread.toLocaleString('ar-EG')} أسابيع`:'',e.gid&&e.total?`من فاتورة ${fmt(e.total)} ج`:'',names[e.by]].filter(Boolean).join(' · '))||'&nbsp;'}</span></span><strong>${fmt(e.amount)} ج</strong></button>`;
   }
   $('list').innerHTML=h;
 }
@@ -578,16 +590,40 @@ let pickKey='';
 function buildPickers(){
   const key=CATS.map(c=>c.id+c.short).join('|');if(key===pickKey)return;pickKey=key;
   $('chips').innerHTML=CATS.map(c=>`<button type="button" class="chip" data-c="${esc(c.id)}">${ico(c.id)}<span>${esc(c.short)}</span></button>`).join('');
-  if(cat)document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.c===cat));
+  syncChips();
   if(openS!==$('moveSheet')){const opts=CATS.filter(c=>!c.track).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');$('mvFrom').innerHTML=opts;$('mvTo').innerHTML=opts}
 }
-let spread=1;
-function setCat(id){cat=id;$('addErr').textContent='';document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.c===id));live()}
+let spread=1,splitMode=false,splitSel=[],splitAmt={};
+function syncChips(){document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',splitMode?splitSel.includes(b.dataset.c):b.dataset.c===cat))}
+function setCat(id){cat=id;$('addErr').textContent='';syncChips();live()}
+// one bill split across several categories: each part is saved as its own expense, linked by a shared gid
+function setSplit(on){splitMode=on;splitSel=on&&cat?[cat]:[];splitAmt={};$('splitTgl').classList.toggle('on',on);
+  $('splitTgl').querySelector('span').textContent=on?'بند واحد بس':'قسّم على أكتر من بند';$('amt').setAttribute('aria-label',on?'إجمالي الفاتورة':'المبلغ');
+  $('amtLbl').hidden=!on;syncChips();renderSplit();live()}
+function splitNums(){const total=+latin($('amt').value)||0;let used=0,empty=[];
+  for(const id of splitSel){const v=splitAmt[id];if(v===undefined||String(v).trim()==='')empty.push(id);else used+=+latin(v)||0}
+  return{total,used,empty,left:total-used}}
+function renderSplit(){const box=$('splitBox');box.hidden=!splitMode;if(!splitMode){box.innerHTML='';return}
+  if(!splitSel.length){box.innerHTML='<p class="splithint">اختار البنود اللي الفاتورة اتوزعت عليها من فوق</p>';return}
+  const n=splitNums();
+  box.innerHTML=splitSel.map(id=>{const c=CM[id];if(!c)return'';const v=splitAmt[id]??'';const ph=n.empty.length===1&&n.empty[0]===id&&n.left>0?fmt(n.left):'٠';
+    return `<div class="srow">${ico(id,34)}<span class="sn">${esc(c.name)}</span><input data-s="${esc(id)}" inputmode="decimal" value="${esc(v)}" placeholder="${ph}" aria-label="مبلغ ${esc(c.name)}"><span class="sj">ج</span></div>`}).join('');
+}
+$('splitTgl').onclick=()=>setSplit(!splitMode);
+$('splitBox').oninput=e=>{const i=e.target.closest('[data-s]');if(!i)return;splitAmt[i.dataset.s]=i.value;$('addErr').textContent='';
+  const n=splitNums();document.querySelectorAll('#splitBox [data-s]').forEach(x=>{x.placeholder=n.empty.length===1&&n.empty[0]===x.dataset.s&&n.left>0?fmt(n.left):'٠'});live()};
 function setSpread(n){spread=n;document.querySelectorAll('#spreadOpts button').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));live()}
 $('spreadOpts').onclick=e=>{const b=e.target.closest('[data-n]');b&&setSpread(+b.dataset.n)};
-$('chips').onclick=e=>{const b=e.target.closest('.chip');b&&setCat(b.dataset.c)};
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=b.dataset.c;
+  if(!splitMode){setCat(id);return}
+  splitSel=splitSel.includes(id)?splitSel.filter(x=>x!==id):[...splitSel,id];if(!splitSel.includes(id))delete splitAmt[id];
+  $('addErr').textContent='';syncChips();renderSplit();live()};
 function live(){
-  const el=$('live'),c=CM[cat];el.className='live';el.textContent='';$('spreadRow').hidden=true;if(!c)return;
+  const el=$('live'),c=CM[cat];el.className='live';el.textContent='';$('spreadRow').hidden=true;
+  if(splitMode){if(!splitSel.length)return;const n=splitNums(),left=n.empty.length===1?0:n.left;
+    el.className='live '+(n.used>n.total+0.009?'over':Math.abs(left)>0.009?'warn':'');
+    el.textContent=n.used>n.total+0.009?`الأجزاء أكتر من الإجمالي بـ ${fmt(n.used-n.total)} ج`:Math.abs(left)>0.009?`الإجمالي ${fmt(n.total)} ج — فاضل ${fmt(left)} ج متوزعوش`:`الإجمالي ${fmt(n.total)} ج — اتوزع كله على ${splitSel.length.toLocaleString('ar-EG')} بنود ✓`;return}
+  if(!c)return;
   const amt=+latin($('amt').value)||0,d=$('date').value||iso(new Date()),m=monthOf(d);
   const wkC=weekly(c,m)>0;$('spreadRow').hidden=!wkC;
   if(wkC){const ws=wkStart(pd(d)),lim=weekly(c,m),n=spread>1?spread:1,sp=spentIn(c.id,iso(ws),iso(addD(ws,6)),editId)+amt/n,h=limitHint(sp,lim);
@@ -596,13 +632,13 @@ function live(){
   else{const sp=spentM(c.id,m,editId)+amt,b=budget(c,m);
     el.className='live '+(sp>b?'over':'');el.textContent=sp>b?`كده هتعدوا ميزانية ${c.name} بـ ${fmt(sp-b)} ج`:`باقي في ${c.name} بعد المصروف ده: ${fmt(b-sp)} ج`}
 }
-$('amt').oninput=()=>{$('addErr').textContent='';live()};$('date').onchange=live;
+$('amt').oninput=()=>{$('addErr').textContent='';if(splitMode)renderSplit();live()};$('date').onchange=live;
 function openAdd(e){
   editId=e?.id||null;delArm=false;$('addErr').textContent='';
   $('addTitle').textContent=editId?'تعديل مصروف':'مصروف جديد';
   $('amt').value=e?String(e.amount):'';$('date').value=e?.date||(month===nowM()?iso(new Date()):periodOf(month).a);$('note').value=e?.note||'';
   $('del').hidden=!editId;$('del').classList.remove('sure');$('del').querySelector('span').textContent='حذف';
-  spread=e?.spread>1?e.spread:1;setSpread(spread);setCat(e?.cat||null);openSheet($('addSheet'));if(!e)setTimeout(()=>$('amt').focus(),250);
+  spread=e?.spread>1?e.spread:1;setSpread(spread);cat=e?.cat||null;setSplit(false);$('splitTgl').hidden=!!editId;setCat(cat);openSheet($('addSheet'));if(!e)setTimeout(()=>$('amt').focus(),250);
 }
 $('openAdd').onclick=()=>openAdd();
 $('list').onclick=ev=>{const b=ev.target.closest('.ex');if(!b)return;const e=exps.find(x=>x.id===b.dataset.id);e&&openAdd(e)};
@@ -612,12 +648,25 @@ $('next').onclick=()=>{followNow=false;month=shiftMonth(month,1);selWeek=null;ar
 $('addSheet').onsubmit=async ev=>{ev.preventDefault();
   const amt=+latin($('amt').value),d=$('date').value,err=$('addErr');
   if(!(amt>0)){err.textContent='اكتب المبلغ الأول';$('amt').focus();return}
-  if(!cat){err.textContent='اختار البند';return}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){err.textContent='اختار التاريخ';return}
+  if(splitMode){
+    if(splitSel.length<2){err.textContent='اختار بندين على الأقل';return}
+    const n=splitNums();if(n.empty.length>1){err.textContent='اكتب مبلغ كل بند (ممكن تسيب بند واحد فاضي وياخد الباقي)';return}
+    const parts=splitSel.map(id=>[id,n.empty[0]===id?n.left:+latin(splitAmt[id])||0]);
+    if(parts.some(([,v])=>!(v>0))){err.textContent='كل بند لازم يكون مبلغه أكبر من صفر';return}
+    const sum=parts.reduce((a,[,v])=>a+v,0);if(Math.abs(sum-amt)>0.009){err.textContent=sum>amt?`الأجزاء أكتر من الإجمالي بـ ${fmt(sum-amt)} ج`:`فاضل ${fmt(amt-sum)} ج متوزعوش`;return}
+    if(!db){err.textContent='البيانات مش متاحة دلوقتي — لازم تكون مسجّل دخول';return}
+    const gid='g'+Date.now().toString(36),note=$('note').value.trim().slice(0,80),ts=Date.now(),total=Math.round(amt*100)/100;
+    $('save').disabled=true;
+    try{await Promise.all(parts.map(([id,v],i)=>db.collection('expenses').add({amount:Math.round(v*100)/100,cat:id,date:d,month:monthOf(d),note,by:me||'',ts:ts+i,gid,total})));
+      closeSheet();toast(`اتسجلت الفاتورة على ${parts.length.toLocaleString('ar-EG')} بنود ✓`)}
+    catch(e){err.textContent=failMsg(e)}finally{$('save').disabled=false}
+    return}
+  if(!cat){err.textContent='اختار البند';return}
   if(!db){err.textContent='البيانات مش متاحة دلوقتي — لازم تكون مسجّل دخول';return}
   const c=CM[cat],m=monthOf(d),data={amount:Math.round(amt*100)/100,cat,date:d,month:m,note:$('note').value.trim().slice(0,80),by:me||'',ts:Date.now()};
   if(weekly(c,m)>0&&spread>1)data.spread=spread;
-  const old=editId?exps.find(x=>x.id===editId):null;if(old?.by)data.by=old.by;
+  const old=editId?exps.find(x=>x.id===editId):null;if(old?.by)data.by=old.by;if(old?.gid){data.gid=old.gid;data.total=old.total}
   let h=null;if(weekly(c,m)>0){const ws=wkStart(pd(d));h=limitHint(spentIn(cat,iso(ws),iso(addD(ws,6)),editId)+data.amount/(data.spread||1),weekly(c,m))}
   $('save').disabled=true;
   try{editId?await db.collection('expenses').doc(editId).set(data):await db.collection('expenses').add(data);
@@ -781,7 +830,7 @@ function startData(){
   const fail=e=>{clearTimeout(t);st.textContent=e?.code==='permission-denied'?'الحساب ده معندوش صلاحية — راجع قواعد Firestore':'حصلت مشكلة في تحميل البيانات'};
   db.collection('expenses').onSnapshot(s=>{
     if(!s.metadata.fromCache){clearTimeout(t);st.textContent=''}
-    exps=s.docs.map(d=>{const x=d.data();return{id:d.id,amount:+x.amount||0,cat:String(x.cat||''),date:String(x.date||''),month:'',note:String(x.note||''),by:String(x.by||''),ts:+x.ts||0,spread:Math.min(8,Math.max(1,Math.floor(+x.spread||1)))}}).filter(e=>okD(e.date));exps.forEach(e=>e.month=monthOf(e.date));
+    exps=s.docs.map(d=>{const x=d.data();return{id:d.id,amount:+x.amount||0,cat:String(x.cat||''),date:String(x.date||''),month:'',note:String(x.note||''),by:String(x.by||''),ts:+x.ts||0,spread:Math.min(8,Math.max(1,Math.floor(+x.spread||1))),gid:typeof x.gid==='string'?x.gid:'',total:+x.total||0}}).filter(e=>okD(e.date));exps.forEach(e=>e.month=monthOf(e.date));
     render();if(openS===$('addSheet'))live();
   },fail);
   db.collection('moves').onSnapshot(s=>{
