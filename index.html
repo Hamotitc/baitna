@@ -215,6 +215,9 @@ tfoot td{font-weight:600;border-bottom:0}
 .seg{display:flex;flex:1;background:var(--track);border-radius:12px;padding:3px;gap:3px}
 .seg button{flex:1;height:36px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-size:14px}
 .seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0/.08)}
+.cat .t em.trk{color:var(--ink);font-weight:600;font-size:14px}
+.notrack{font-size:13px;color:var(--mut);width:110px;text-align:center;flex:none}
+td small{font-weight:400}
 @media(max-width:400px){.hero{grid-template-columns:112px minmax(0,1fr);gap:14px}.ring{width:112px;height:112px}.ring b{font-size:19px}.mon h1{font-size:18px;min-width:7.5em}.wk{grid-template-columns:6.2em minmax(0,1fr) minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -333,7 +336,8 @@ tfoot td{font-weight:600;border-bottom:0}
   <p class="sub-h" id="ncSub"></p>
   <div class="ncprev" id="ncPrev"></div>
   <input class="ncin" id="ncName" placeholder="اسم البند — مثلاً: مواصلات" maxlength="30" aria-label="اسم البند">
-  <div class="ncrow"><label>المبلغ في الشهر<input id="ncAmt" inputmode="numeric" placeholder="٠"></label><label>ليميت أسبوعي (اختياري)<input id="ncWk" inputmode="numeric" placeholder="من غير"></label></div>
+  <label class="chk"><input type="checkbox" id="ncTrack"> من غير ميزانية — للمتابعة بس (زي الدليفري)</label>
+  <div class="ncrow" id="ncAmts"><label>المبلغ في الشهر<input id="ncAmt" inputmode="numeric" placeholder="٠"></label><label>ليميت أسبوعي (اختياري)<input id="ncWk" inputmode="numeric" placeholder="من غير"></label></div>
   <p class="nclbl">الأيقونة</p><div class="picks" id="ncIcons"></div>
   <p class="nclbl">اللون</p><div class="dots" id="ncTints"></div>
   <label class="chk"><input type="checkbox" id="ncKids"> ضمن مصاريف العيال</label>
@@ -367,7 +371,9 @@ cup:'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M
 shirt:'M8.5 4L4 7l2 3.5 2-1V20h8V9.5l2 1L20 7l-4.5-3c-.5 1.5-1.8 2.5-3.5 2.5S9 5.5 8.5 4z',
 home:'M4 11l8-6.5 8 6.5M6 9.5V20h12V9.5M10 20v-5h4v5',
 ball:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5M12 3.5C9.5 6 8.5 9 8.5 12s1 6 3.5 8.5',
-tag:'M3.5 12.5V4.5h8l9 9-8 8zM8 8.5h.01'};
+tag:'M3.5 12.5V4.5h8l9 9-8 8zM8 8.5h.01',
+bag:'M6 8h12l-1 12H7zM9 8V6.5a3 3 0 0 1 6 0V8',
+bike:'M5.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 15.5h5l2.5-5H19M12 10.5H8.5M15.5 10.5l3 5M17 7h2.5'};
 const ICON_KEYS=Object.keys(IC);
 const TINTS=[['#fde9d8','#43301f','#c0611d','#f0a66b'],['#dcf0f3','#1d3a40','#26879a','#7cd0de'],['#efe7fb','#352b48','#7a58b6','#bfa6ec'],['#fbe5ed','#452935','#b64e78','#ee9bbd'],['#e2f1ea','#1f3a30','#2f866a','#86d3b5'],['#ebe9e5','#2e2c29','#6a645d','#c4bdb4'],['#fcf1cf','#3d3417','#a8820d','#e9c860'],['#e5e9f6','#262d47','#4a5ba0','#a3b2ee'],['#fde4e1','#46241f','#c24a3a','#f19a8c'],['#e0eef7','#1d3242','#2f6f99','#8cc2e6']].map(t=>({bg:`light-dark(${t[0]},${t[1]})`,fg:`light-dark(${t[2]},${t[3]})`}));
 const BASE=[
@@ -383,7 +389,7 @@ let catDefs={custom:[],hidden:{}},ALL=[...BASE],CM={},CATS=[];
 // a category shows in a month from its start month on, until hidden; it still shows in a month where it has spending
 function rebuildCats(){
   const tint=i=>TINTS[(+i||0)%TINTS.length];
-  ALL=[...BASE,...(catDefs.custom||[]).filter(c=>c&&typeof c.id==='string'&&c.name).map(c=>({id:c.id,name:String(c.name).slice(0,30),short:String(c.name).slice(0,14),budget:+c.budget||0,weekly:+c.weekly||0,group:c.kids?'kids':undefined,icon:IC[c.icon]?c.icon:'tag',...tint(c.tint),from:String(c.from||''),custom:true}))];
+  ALL=[...BASE,...(catDefs.custom||[]).filter(c=>c&&typeof c.id==='string'&&c.name).map(c=>({id:c.id,name:String(c.name).slice(0,30),short:String(c.name).slice(0,14),budget:+c.budget||0,weekly:+c.weekly||0,group:c.kids?'kids':undefined,icon:IC[c.icon]?c.icon:'tag',...tint(c.tint),from:String(c.from||''),custom:true,track:!!c.track}))];
   CM=Object.fromEntries(ALL.map(c=>[c.id,c]));
 }
 function catsFor(m){const hid=catDefs.hidden||{};return ALL.filter(c=>(!c.from||c.from<=m)&&(!hid[c.id]||hid[c.id]>m||exps.some(e=>e.cat===c.id&&e.month===m)))}
@@ -420,7 +426,7 @@ let month=nowM(),selWeek=null,editId=null,cat=null,delArm=false,armMove=null;
 // budgets: version doc budgets/<YYYY-MM> applies from that month on; settings/budget is the starting base
 function planFor(m){const ks=Object.keys(vers).filter(k=>k<=m).sort();return ks.length?vers[ks[ks.length-1]]:base}
 const num=(v,d)=>typeof v==='number'&&v>=0?v:d;
-const orig=(c,m=month)=>num(planFor(m)?.budgets?.[c.id],c.budget);
+const orig=(c,m=month)=>c.track?0:num(planFor(m)?.budgets?.[c.id],c.budget);
 const baseWeekly=(c,m=month)=>num(planFor(m)?.weekly?.[c.id],c.weekly||0);
 const moveDelta=(id,m=month)=>moves.reduce((s,x)=>x.month!==m?s:x.to===id?s+x.amount:x.from===id?s-x.amount:s,0);
 const budget=(c,m=month)=>orig(c,m)+moveDelta(c.id,m);
@@ -459,7 +465,11 @@ function renderWeeks(){
     <div class="bar"><i class="${h.lv==='ok'?'':h.lv}" style="width:${Math.min(h.p*100,100)}%"></i></div>${h.txt?`<div class="hint ${h.lv}">${esc(h.txt)}</div>`:''}</div>`}).join('')||'<p class="empty">مفيش بنود ليها ليميت أسبوعي</p>';
   const on=$('weeks').querySelector('.on');on&&on.scrollIntoView({block:'nearest',inline:'center'});
 }
-function catRow(c){const sp=spentM(c.id),b=budget(c),d=moveDelta(c.id),left=b-sp,p=b?sp/b:(sp>0?1:0),lv=level(p);
+function catRow(c){
+  if(c.track){const sp=spentM(c.id),n=monthExps().filter(e=>e.cat===c.id).length;
+    return `<div class="cat">${ico(c.id)}<div class="b"><div class="t"><span>${esc(c.name)}</span><em class="trk">${fmt(sp)} ج</em></div>
+    <div class="s"><span>من غير ميزانية</span><span>${n?`${n.toLocaleString('ar-EG')} ${n===1?'مرة':n<=10?'مرات':'مرة'}`:'لسه مفيش'}</span></div></div></div>`}
+  const sp=spentM(c.id),b=budget(c),d=moveDelta(c.id),left=b-sp,p=b?sp/b:(sp>0?1:0),lv=level(p);
   return `<div class="cat">${ico(c.id)}<div class="b"><div class="t"><span>${esc(c.name)}${d?`<span class="tag ${d>0?'in':'out'}">${sgn(d)}</span>`:''}</span><em>${fmt(sp)} / ${fmt(b)}</em></div>
   <div class="bar"><i class="${lv==='ok'?'':lv}" style="width:${Math.min(p*100,100)}%"></i></div>
   <div class="s"><span>${esc(c.sub||'')}</span><span class="${left<0?'over-t':''}">${left<0?'زيادة '+fmt(-left):'باقي '+fmt(left)} ج</span></div></div></div>`}
@@ -506,6 +516,7 @@ function renderDash(){
   // budget vs actual
   let ro=0,rd=0,rb=0,rs=0;
   const rows=CATS.map(c=>{const o=orig(c),d=moveDelta(c.id),b=o+d,s=spentM(c.id),v=b-s;ro+=o;rd+=d;rb+=b;rs+=s;
+    if(c.track)return `<tr><td>${esc(c.name)}<small>من غير ميزانية</small></td><td class="n">—</td><td class="n">${fmt(s)}</td><td class="n">—</td></tr>`;
     return `<tr><td>${esc(c.name)}</td><td class="n">${fmt(b)}${d?`<small>${fmt(o)} <span class="${d>0?'tag in':'tag out'}">${sgn(d)}</span></small>`:''}</td><td class="n">${fmt(s)}</td><td class="n ${v<0?'over-t':''}">${v<0?'−'+fmt(-v):fmt(v)}</td></tr>`}).join('');
   $('dTable').innerHTML=`<table><thead><tr><th>البند</th><th class="n">الميزانية</th><th class="n">اتصرف</th><th class="n">الفرق</th></tr></thead><tbody>${rows}</tbody>
    <tfoot><tr><td>الإجمالي</td><td class="n">${fmt(rb)}</td><td class="n">${fmt(rs)}</td><td class="n ${rb-rs<0?'over-t':''}">${rb-rs<0?'−'+fmt(rs-rb):fmt(rb-rs)}</td></tr></tfoot></table>`;
@@ -566,7 +577,7 @@ function buildPickers(){
   const key=CATS.map(c=>c.id+c.short).join('|');if(key===pickKey)return;pickKey=key;
   $('chips').innerHTML=CATS.map(c=>`<button type="button" class="chip" data-c="${esc(c.id)}">${ico(c.id)}<span>${esc(c.short)}</span></button>`).join('');
   if(cat)document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.c===cat));
-  if(openS!==$('moveSheet')){const opts=CATS.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');$('mvFrom').innerHTML=opts;$('mvTo').innerHTML=opts}
+  if(openS!==$('moveSheet')){const opts=CATS.filter(c=>!c.track).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');$('mvFrom').innerHTML=opts;$('mvTo').innerHTML=opts}
 }
 let spread=1;
 function setCat(id){cat=id;$('addErr').textContent='';document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.c===id));live()}
@@ -579,6 +590,7 @@ function live(){
   const wkC=weekly(c,m)>0;$('spreadRow').hidden=!wkC;
   if(wkC){const ws=wkStart(pd(d)),lim=weekly(c,m),n=spread>1?spread:1,sp=spentIn(c.id,iso(ws),iso(addD(ws,6)),editId)+amt/n,h=limitHint(sp,lim);
     el.className='live '+(h.lv==='ok'?'':h.lv);el.textContent=`${c.short} الأسبوع ده: ${fmt(sp)} من ${fmt(lim)} ج${n>1?` (نصيبه ${fmt(amt/n)} ج في الأسبوع)`:''}${h.txt?' — '+h.txt:''}`}
+  else if(c.track){el.textContent=`كده يبقى اتصرف على ${c.name} في ${monName(m)}: ${fmt(spentM(c.id,m,editId)+amt)} ج`}
   else{const sp=spentM(c.id,m,editId)+amt,b=budget(c,m);
     el.className='live '+(sp>b?'over':'');el.textContent=sp>b?`كده هتعدوا ميزانية ${c.name} بـ ${fmt(sp-b)} ج`:`باقي في ${c.name} بعد المصروف ده: ${fmt(b-sp)} ج`}
 }
@@ -627,7 +639,7 @@ function mvLive(){
 function openMove(){
   if(isPast(month)){toast('مينفعش تنقل في شهر فات — ارجع للشهر الحالي');return}
   $('mvErr').textContent='';$('mvAmt').value='';$('mvNote').value='';
-  const free=CATS.map(c=>({c,a:budget(c)-spentM(c.id)})).sort((a,b)=>b.a-a.a);
+  const free=CATS.filter(c=>!c.track).map(c=>({c,a:budget(c)-spentM(c.id)})).sort((a,b)=>b.a-a.a);
   $('mvFrom').value=free[0].c.id;$('mvTo').value=(free.find(x=>x.c.id==='food'&&x.c.id!==free[0].c.id)||free[free.length-1]).c.id;
   $('mvSub').textContent=`الحركة دي هتأثر على ميزانية ${monName(month)} بس، وهتظهر في الداش بورد`;
   mvLive();openSheet($('moveSheet'));setTimeout(()=>$('mvAmt').focus(),250);
@@ -663,7 +675,7 @@ function renderCycle(){
 function renderSetRows(){
   const hid=catDefs.hidden||{};const cycHTML=renderCycle();
   const hidden=ALL.filter(c=>hid[c.id]&&hid[c.id]<=month);
-  $('setRows').innerHTML=cycHTML+CATS.map(c=>`<div class="r">${ico(c.id,36)}<label for="b_${esc(c.id)}">${esc(c.name)}<span class="sub">في الشهر</span></label><input id="b_${esc(c.id)}" inputmode="numeric" value="${orig(c)}"><button type="button" class="hide" data-hide="${esc(c.id)}" aria-label="إخفاء ${esc(c.name)}">${svg('M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9.5 6-.5.8-1.6 2.3-3.2 3.7M6.6 7.6C4.6 9 3.2 10.9 2.5 12c1 1.5 4.5 6 9.5 6 1.6 0 3-.4 4.3-1.1M9.9 10a3 3 0 0 0 4.2 4.2')}</button></div>`+
+  $('setRows').innerHTML=cycHTML+CATS.map(c=>`<div class="r">${ico(c.id,36)}<label for="b_${esc(c.id)}">${esc(c.name)}<span class="sub">${c.track?'للمتابعة بس':'في الشهر'}</span></label>${c.track?'<span class="notrack">من غير ميزانية</span>':`<input id="b_${esc(c.id)}" inputmode="numeric" value="${orig(c)}">`}<button type="button" class="hide" data-hide="${esc(c.id)}" aria-label="إخفاء ${esc(c.name)}">${svg('M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9.5 6-.5.8-1.6 2.3-3.2 3.7M6.6 7.6C4.6 9 3.2 10.9 2.5 12c1 1.5 4.5 6 9.5 6 1.6 0 3-.4 4.3-1.1M9.9 10a3 3 0 0 0 4.2 4.2')}</button></div>`+
     (c.weekly?`<div class="r sub-r"><label for="w_${esc(c.id)}">ليميت الأسبوع<span class="sub">${esc(c.short)}</span></label><input id="w_${esc(c.id)}" inputmode="numeric" value="${baseWeekly(c)}"></div>`:'')).join('')+
     `<button type="button" class="addcat" id="openNewCat">${svg('M12 5v14M5 12h14')}بند جديد</button>`+
     (hidden.length?`<p class="hid-h">بنود مخفية</p>`+hidden.map(c=>`<div class="r hid">${ico(c.id,36)}<label>${esc(c.name)}<span class="sub">مخفي من ${esc(monName(hid[c.id]))}</span></label><button type="button" class="mini" data-show="${esc(c.id)}">إظهار</button></div>`).join(''):'');
@@ -693,7 +705,7 @@ $('setRows').onclick=async ev=>{
 // new category
 let ncIcon='tag',ncTint=8;
 function openNewCat(){
-  $('ncErr').textContent='';$('ncName').value='';$('ncAmt').value='';$('ncWk').value='';$('ncKids').checked=false;ncIcon='tag';ncTint=8;
+  $('ncErr').textContent='';$('ncName').value='';$('ncAmt').value='';$('ncWk').value='';$('ncKids').checked=false;$('ncTrack').checked=false;$('ncAmts').hidden=false;ncIcon='tag';ncTint=8;
   $('ncIcons').innerHTML=ICON_KEYS.map(k=>`<button type="button" class="pk" data-ic="${k}" aria-label="${k}">${svg(IC[k])}</button>`).join('');
   $('ncTints').innerHTML=TINTS.map((t,i)=>`<button type="button" class="dot" data-t="${i}" style="background:${t.fg}" aria-label="لون ${i+1}"></button>`).join('');
   $('ncSub').textContent=`البند هيظهر من ${monName(month)} وطالع`;
@@ -705,6 +717,7 @@ function ncSync(){
   document.querySelectorAll('#ncTints .dot').forEach(b=>b.classList.toggle('on',+b.dataset.t===ncTint));
 }
 $('ncName').oninput=ncSync;
+$('ncTrack').onchange=()=>{$('ncAmts').hidden=$('ncTrack').checked;$('ncErr').textContent=''};
 $('ncIcons').onclick=e=>{const b=e.target.closest('[data-ic]');if(b){ncIcon=b.dataset.ic;ncSync()}};
 $('ncTints').onclick=e=>{const b=e.target.closest('[data-t]');if(b){ncTint=+b.dataset.t;ncSync()}};
 $('ncBack').onclick=()=>{closeSheet();renderSetRows();openSheet($('setSheet'))};
@@ -712,9 +725,10 @@ $('newCatSheet').onsubmit=async ev=>{ev.preventDefault();
   const name=$('ncName').value.trim(),amt=+latin($('ncAmt').value),wk=$('ncWk').value.trim()?+latin($('ncWk').value):0,err=$('ncErr');
   if(!name){err.textContent='اكتب اسم البند';$('ncName').focus();return}
   if(ALL.some(c=>c.name===name)){err.textContent='فيه بند بنفس الاسم';return}
-  if(!(amt>=0)||$('ncAmt').value.trim()===''){err.textContent='اكتب المبلغ الشهري';return}
-  if(!(wk>=0)){err.textContent='راجع الليميت الأسبوعي';return}
-  const def={id:'c'+Date.now().toString(36),name:name.slice(0,30),budget:amt,weekly:wk,icon:ncIcon,tint:ncTint,kids:$('ncKids').checked,from:month};
+  const track=$('ncTrack').checked;
+  if(!track&&(!(amt>=0)||$('ncAmt').value.trim()==='')){err.textContent='اكتب المبلغ الشهري';return}
+  if(!track&&!(wk>=0)){err.textContent='راجع الليميت الأسبوعي';return}
+  const def={id:'c'+Date.now().toString(36),name:name.slice(0,30),budget:track?0:amt,weekly:track?0:wk,track,icon:ncIcon,tint:ncTint,kids:$('ncKids').checked,from:month};
   $('ncSave').disabled=true;
   const ok=await saveCatDefs({custom:[...(catDefs.custom||[]),def],hidden:catDefs.hidden||{}},`«${def.name}» اتضاف ✓`);
   $('ncSave').disabled=false;
@@ -723,7 +737,7 @@ $('newCatSheet').onsubmit=async ev=>{ev.preventDefault();
 $('setSheet').onsubmit=async ev=>{ev.preventDefault();
   if(!db){$('setErr').textContent='البيانات مش متاحة دلوقتي';return}
   const budgets={},wk={};
-  for(const c of CATS){const v=+latin($('b_'+c.id).value);if(!(v>=0)||$('b_'+c.id).value.trim()===''){$('setErr').textContent='راجع رقم '+c.name;return}budgets[c.id]=v;
+  for(const c of CATS){if(c.track)continue;const v=+latin($('b_'+c.id).value);if(!(v>=0)||$('b_'+c.id).value.trim()===''){$('setErr').textContent='راجع رقم '+c.name;return}budgets[c.id]=v;
     if(c.weekly){const w=+latin($('w_'+c.id).value);if(!(w>=0)){$('setErr').textContent='راجع ليميت '+c.short;return}wk[c.id]=w}}
   try{await db.doc('budgets/'+month).set({budgets,weekly:wk,by:me||'',ts:Date.now()});closeSheet();toast(`الميزانية اتحفظت من ${monName(month)} ✓`)}catch(e){$('setErr').textContent=failMsg(e)}
 };
