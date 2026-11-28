@@ -8,4 +8,4 @@ export const firebaseConfig = {
   appId: "1:669842183779:web:64889cde13e189daddca56"
 };
 // Only these Google accounts can open the app
-export const ALLOWED = ["abiiirelkadiii@gmail.com"];
+export const ALLOWED = ["muuhammedi@gmail.com", "abiiirelkadiii@gmail.com"];
