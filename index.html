@@ -37,7 +37,11 @@ button{cursor:pointer}
 .brand svg{width:38px;height:38px;flex:none;border-radius:11px;box-shadow:0 4px 12px -4px rgb(36 90 86/.45)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
 .mon{display:flex;align-items:center;gap:4px}
-.mon h1{font-size:20px;margin:0 6px;font-weight:600;min-width:9em;text-align:center}
+.mon h1{font-size:20px;margin:0 6px;font-weight:600;min-width:9em;text-align:center;line-height:1.25}
+.mon h1 small{display:block;font-size:12.5px;font-weight:400;color:var(--mut)}
+.payday{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--warn-bg);color:var(--warn);border-radius:16px;padding:10px 12px;margin-bottom:14px;font-size:14px}
+.payday .mini{background:var(--card);flex:none}
+.cyc select,.cyc input[type=date]{width:130px;height:44px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:0 8px;font-size:15px}
 .ib{width:44px;height:44px;border-radius:14px;border:0;background:var(--card);display:grid;place-items:center;color:var(--mut);flex:none}
 .ib:hover{color:var(--ink)}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -217,7 +221,7 @@ tfoot td{font-weight:600;border-bottom:0}
   <div class="top">
     <div class="mon">
       <button class="ib" id="prev" aria-label="الشهر اللي فات"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-      <h1 id="mname">—</h1>
+      <h1><span id="mname">—</span><small id="mrange"></small></h1>
       <button class="ib" id="next" aria-label="الشهر الجاي"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
     </div>
     <button class="ib" id="openSet" aria-label="تعديل الميزانية"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg></button>
@@ -227,6 +231,7 @@ tfoot td{font-weight:600;border-bottom:0}
     <a href="#dashboard" id="tDash"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>الداش بورد</a>
   </nav>
   <p class="status" id="status"></p>
+  <div class="payday" id="payday" hidden></div>
 
   <main id="vMain">
     <section class="card hero" id="hero"></section>
@@ -394,7 +399,15 @@ const dayName=s=>pd(s).toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',
 const shortD=d=>d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'});
 const monName=m=>pd(m+'-01').toLocaleDateString('ar-EG',{month:'long',year:'numeric'});
 const shiftMonth=(m,n)=>{const d=pd(m+'-01');d.setMonth(d.getMonth()+n);return iso(d).slice(0,7)};
-const nowM=()=>iso(new Date()).slice(0,7);
+// budget months follow payday: month "2026-12" runs from its start date (default: cycleDay of the previous month) to the day before the next one starts
+let appCfg={cycleDay:27,starts:{}};
+const cycDay=()=>{const d=+appCfg.cycleDay;return d>=1&&d<=28?Math.floor(d):27};
+const defStart=m=>{const D=cycDay();if(D===1)return m+'-01';return iso(new Date(+m.slice(0,4),+m.slice(5)-2,D))};
+const startOf=m=>{const v=appCfg.starts?.[m];return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:defStart(m)};
+const periodOf=m=>({a:startOf(m),b:iso(addD(pd(startOf(shiftMonth(m,1))),-1))});
+const monthOf=d=>{const c=d.slice(0,7);for(const k of [shiftMonth(c,-1),c,shiftMonth(c,1),shiftMonth(c,2)]){const r=periodOf(k);if(d>=r.a&&d<=r.b)return k}return c};
+const nowM=()=>monthOf(iso(new Date()));
+const rangeLbl=m=>{const r=periodOf(m);return `${shortD(pd(r.a))} – ${shortD(pd(r.b))}`};
 
 let db=null,me=null,canWrite=true,base=null,vers={},exps=[],moves=[],names={};
 let month=nowM(),selWeek=null,editId=null,cat=null,delArm=false,armMove=null;
@@ -413,7 +426,7 @@ const spentIn=(id,a,b,skip)=>exps.reduce((s,e)=>e.cat===id&&e.date>=a&&e.date<=b
 const level=p=>p>=1?'over':p>=.8?'warn':'ok';
 const isPast=m=>m<nowM();
 
-function weeksOf(m){const f=pd(m+'-01'),l=new Date(f.getFullYear(),f.getMonth()+1,0),out=[];
+function weeksOf(m){const r=periodOf(m),f=pd(r.a),l=pd(r.b),out=[];
   for(let s=wkStart(f);s<=l;s=addD(s,7))out.push({a:iso(s),b:iso(addD(s,6)),s,e:addD(s,6)});return out}
 function limitHint(sp,lim){const left=lim-sp,p=lim?sp/lim:0,lv=level(p);
   const txt=lv==='over'?`عديتوا الليميت بـ ${fmt(-left)} ج — حاولوا تقفوا الأسبوع ده`:lv==='warn'?`قربتوا توصلوا لليميت — باقي ${fmt(left)} ج بس`:`ماشيين كويس — باقي ${fmt(left)} ج`;
@@ -423,7 +436,7 @@ function limitHint(sp,lim){const left=lim-sp,p=lim?sp/lim:0,lv=level(p);
 function renderHero(){
   const total=CATS.reduce((s,c)=>s+budget(c),0),sp=monthExps().reduce((s,e)=>s+e.amount,0),left=total-sp;
   const p=total?Math.min(sp/total,1):0,C=2*Math.PI*52,lv=level(total?sp/total:0);
-  const now=new Date(),cur=nowM()===month,dim=new Date(+month.slice(0,4),+month.slice(5),0).getDate(),dl=cur?dim-now.getDate()+1:0;
+  const cur=nowM()===month,dl=cur?Math.round((pd(periodOf(month).b)-pd(iso(new Date())))/864e5)+1:0;
   const col=lv==='over'?'var(--over)':lv==='warn'?'var(--warn)':'var(--pri)';
   $('hero').innerHTML=`<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--track)" stroke-width="11"/><circle class="arc" cx="60" cy="60" r="52" fill="none" stroke="${col}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(p*C).toFixed(1)} ${C.toFixed(1)}"/></svg>
   <div class="c"><small>${left<0?'زيادة':'متبقي'}</small><b>${fmt(Math.abs(left))}</b><small>جنيه</small></div></div>
@@ -507,7 +520,8 @@ function renderDash(){
 
 function render(){
   CATS=catsFor(month);buildPickers();
-  $('mname').textContent=monName(month);
+  $('mname').textContent=monName(month);$('mrange').textContent=rangeLbl(month);
+  renderPayday();
   const dash=location.hash==='#dashboard';
   $('vMain').hidden=dash;$('vDash').hidden=!dash;$('tMain').classList.toggle('on',!dash);$('tDash').classList.toggle('on',dash);
   if(dash)renderDash();else{renderHero();renderWeeks();renderCats();renderList()}
@@ -515,6 +529,20 @@ function render(){
 window.addEventListener('hashchange',render);
 
 function resolveNames(){}
+let followNow=true;
+function renderPayday(){
+  const el=$('payday'),today=iso(new Date()),cur=nowM(),nm=shiftMonth(cur,1),ns=startOf(nm);
+  const days=Math.round((pd(ns)-pd(today))/864e5);
+  // salary may land a few days early: offer to start next month now
+  if(month===cur&&days>0&&days<=5){el.hidden=false;el.innerHTML=`<span>المرتب نزل بدري؟ ${esc(monName(nm))} بيبدأ يوم ${esc(shortD(pd(ns)))}</span><button type="button" class="mini" id="startNow">ابدأه النهارده</button>`}
+  else el.hidden=true;
+}
+async function saveApp(next,msg){
+  if(!db){toast('البيانات مش متاحة دلوقتي','over');return false}
+  try{await db.doc('settings/app').set(next);appCfg=next;exps.forEach(e=>e.month=monthOf(e.date));if(followNow)month=nowM();selWeek=null;render();toast(msg);return true}catch(e){toast(failMsg(e),'over');return false}
+}
+$('payday').onclick=async e=>{if(!e.target.closest('#startNow'))return;const nm=shiftMonth(nowM(),1);
+  if(await saveApp({cycleDay:cycDay(),starts:{...(appCfg.starts||{}),[nm]:iso(new Date())}},`${monName(nm)} بدأ من النهارده ✓`)){followNow=true;month=nowM();render()}};
 
 /* ---------- sheets ---------- */
 const scrim=$('scrim');let openS=null;
@@ -538,7 +566,7 @@ function setCat(id){cat=id;document.querySelectorAll('.chip').forEach(b=>b.class
 $('chips').onclick=e=>{const b=e.target.closest('.chip');b&&setCat(b.dataset.c)};
 function live(){
   const el=$('live'),c=CM[cat];el.className='live';el.textContent='';if(!c)return;
-  const amt=+latin($('amt').value)||0,d=$('date').value||iso(new Date()),m=d.slice(0,7);
+  const amt=+latin($('amt').value)||0,d=$('date').value||iso(new Date()),m=monthOf(d);
   if(weekly(c,m)>0){const ws=wkStart(pd(d)),lim=weekly(c,m),sp=spentIn(c.id,iso(ws),iso(addD(ws,6)),editId)+amt,h=limitHint(sp,lim);
     el.className='live '+(h.lv==='ok'?'':h.lv);el.textContent=`${c.short} الأسبوع ده: ${fmt(sp)} من ${fmt(lim)} ج — ${h.txt}`}
   else{const sp=spentM(c.id,m,editId)+amt,b=budget(c,m);
@@ -548,22 +576,22 @@ $('amt').oninput=live;$('date').onchange=live;
 function openAdd(e){
   editId=e?.id||null;delArm=false;$('addErr').textContent='';
   $('addTitle').textContent=editId?'تعديل مصروف':'مصروف جديد';
-  $('amt').value=e?String(e.amount):'';$('date').value=e?.date||(month===nowM()?iso(new Date()):month+'-01');$('note').value=e?.note||'';
+  $('amt').value=e?String(e.amount):'';$('date').value=e?.date||(month===nowM()?iso(new Date()):periodOf(month).a);$('note').value=e?.note||'';
   $('del').hidden=!editId;$('del').classList.remove('sure');$('del').querySelector('span').textContent='حذف';
   setCat(e?.cat||null);openSheet($('addSheet'));if(!e)setTimeout(()=>$('amt').focus(),250);
 }
 $('openAdd').onclick=()=>openAdd();
 $('list').onclick=ev=>{const b=ev.target.closest('.ex');if(!b)return;const e=exps.find(x=>x.id===b.dataset.id);e&&openAdd(e)};
 $('weeks').onclick=ev=>{const b=ev.target.closest('button');if(b){selWeek=b.dataset.w;renderWeeks()}};
-$('prev').onclick=()=>{month=shiftMonth(month,-1);selWeek=null;armMove=null;render()};
-$('next').onclick=()=>{month=shiftMonth(month,1);selWeek=null;armMove=null;render()};
+$('prev').onclick=()=>{followNow=false;month=shiftMonth(month,-1);selWeek=null;armMove=null;render()};
+$('next').onclick=()=>{followNow=false;month=shiftMonth(month,1);selWeek=null;armMove=null;render()};
 $('addSheet').onsubmit=async ev=>{ev.preventDefault();
   const amt=+latin($('amt').value),d=$('date').value,err=$('addErr');
   if(!(amt>0)){err.textContent='اكتب المبلغ الأول';$('amt').focus();return}
   if(!cat){err.textContent='اختار البند';return}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){err.textContent='اختار التاريخ';return}
   if(!db){err.textContent='البيانات مش متاحة دلوقتي — لازم تكون مسجّل دخول';return}
-  const c=CM[cat],m=d.slice(0,7),data={amount:Math.round(amt*100)/100,cat,date:d,month:m,note:$('note').value.trim().slice(0,80),by:me||'',ts:Date.now()};
+  const c=CM[cat],m=monthOf(d),data={amount:Math.round(amt*100)/100,cat,date:d,month:m,note:$('note').value.trim().slice(0,80),by:me||'',ts:Date.now()};
   const old=editId?exps.find(x=>x.id===editId):null;if(old?.by)data.by=old.by;
   let h=null;if(weekly(c,m)>0){const ws=wkStart(pd(d));h=limitHint(spentIn(cat,iso(ws),iso(addD(ws,6)),editId)+data.amount,weekly(c,m))}
   $('save').disabled=true;
@@ -614,10 +642,17 @@ $('openSet').onclick=()=>{
   $('setSub').textContent=`التعديل هيسري من ${monName(month)} وطالع، والشهور اللي فاتت مش هتتغير. النقل بين البنود بيتحسب فوق الأرقام دي.`;
   renderSetRows();openSheet($('setSheet'));
 };
+function renderCycle(){
+  const opts=Array.from({length:28},(_,i)=>`<option value="${i+1}"${i+1===cycDay()?' selected':''}>${(i+1).toLocaleString('ar-EG')}</option>`).join('');
+  return `<div class="cyc"><p class="hid-h" style="margin-top:0">بداية الشهر</p>
+  <div class="r"><label for="cycDay">الشهر بيبدأ عادة يوم<span class="sub">يوم نزول المرتب</span></label><select id="cycDay">${opts}</select></div>
+  <div class="r"><label for="cycStart">${esc(monName(month))} بدأ يوم<span class="sub">غيّره لو المرتب نزل بدري أو اتأخر</span></label><input type="date" id="cycStart" value="${startOf(month)}"></div></div>
+  <p class="hid-h">ميزانية البنود</p>`;
+}
 function renderSetRows(){
-  const hid=catDefs.hidden||{};
+  const hid=catDefs.hidden||{};const cycHTML=renderCycle();
   const hidden=ALL.filter(c=>hid[c.id]&&hid[c.id]<=month);
-  $('setRows').innerHTML=CATS.map(c=>`<div class="r">${ico(c.id,36)}<label for="b_${esc(c.id)}">${esc(c.name)}<span class="sub">في الشهر</span></label><input id="b_${esc(c.id)}" inputmode="numeric" value="${orig(c)}"><button type="button" class="hide" data-hide="${esc(c.id)}" aria-label="إخفاء ${esc(c.name)}">${svg('M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9.5 6-.5.8-1.6 2.3-3.2 3.7M6.6 7.6C4.6 9 3.2 10.9 2.5 12c1 1.5 4.5 6 9.5 6 1.6 0 3-.4 4.3-1.1M9.9 10a3 3 0 0 0 4.2 4.2')}</button></div>`+
+  $('setRows').innerHTML=cycHTML+CATS.map(c=>`<div class="r">${ico(c.id,36)}<label for="b_${esc(c.id)}">${esc(c.name)}<span class="sub">في الشهر</span></label><input id="b_${esc(c.id)}" inputmode="numeric" value="${orig(c)}"><button type="button" class="hide" data-hide="${esc(c.id)}" aria-label="إخفاء ${esc(c.name)}">${svg('M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9.5 6-.5.8-1.6 2.3-3.2 3.7M6.6 7.6C4.6 9 3.2 10.9 2.5 12c1 1.5 4.5 6 9.5 6 1.6 0 3-.4 4.3-1.1M9.9 10a3 3 0 0 0 4.2 4.2')}</button></div>`+
     (c.weekly?`<div class="r sub-r"><label for="w_${esc(c.id)}">ليميت الأسبوع<span class="sub">${esc(c.short)}</span></label><input id="w_${esc(c.id)}" inputmode="numeric" value="${baseWeekly(c)}"></div>`:'')).join('')+
     `<button type="button" class="addcat" id="openNewCat">${svg('M12 5v14M5 12h14')}بند جديد</button>`+
     (hidden.length?`<p class="hid-h">بنود مخفية</p>`+hidden.map(c=>`<div class="r hid">${ico(c.id,36)}<label>${esc(c.name)}<span class="sub">مخفي من ${esc(monName(hid[c.id]))}</span></label><button type="button" class="mini" data-show="${esc(c.id)}">إظهار</button></div>`).join(''):'');
@@ -627,6 +662,13 @@ async function saveCatDefs(next,msg){
   try{await db.doc('settings/categories').set(next);catDefs=next;rebuildCats();render();toast(msg);return true}catch(e){toast(failMsg(e),'over');return false}
 }
 let hideArm=null;
+$('setRows').onchange=async ev=>{
+  if(ev.target.id==='cycDay'){const D=+ev.target.value;if(await saveApp({cycleDay:D,starts:appCfg.starts||{}},`الشهر بقى يبدأ يوم ${D.toLocaleString('ar-EG')} ✓`))renderSetRows()}
+  if(ev.target.id==='cycStart'){const v=ev.target.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return;
+    const prevS=startOf(shiftMonth(month,-1)),nextS=startOf(shiftMonth(month,1));
+    if(v<=prevS||v>=nextS){toast('التاريخ لازم يبقى بين بداية الشهر اللي قبله واللي بعده','over');ev.target.value=startOf(month);return}
+    if(await saveApp({cycleDay:cycDay(),starts:{...(appCfg.starts||{}),[month]:v}},`${monName(month)} بقى يبدأ يوم ${shortD(pd(v))} ✓`))renderSetRows()}
+};
 $('setRows').onclick=async ev=>{
   const h=ev.target.closest('[data-hide]'),sh=ev.target.closest('[data-show]'),n=ev.target.closest('#openNewCat');
   if(n){openNewCat();return}
@@ -687,7 +729,7 @@ const soon=p=>{p.catch(e=>toast(failMsg(e),'over'));return Promise.race([p,new P
 const wrapQ=s=>({docs:s.docs.map(d=>({id:d.id,exists:true,data:()=>d.data()})),metadata:s.metadata});
 db={
   collection:p=>({
-    onSnapshot:(n,e)=>onSnapshot(collection(fs,p),s=>n(wrapQ(s)),e),
+    onSnapshot:(n,e)=>onSnapshot(collection(fs,p),{includeMetadataChanges:true},s=>n(wrapQ(s)),e),
     add:d=>soon(addDoc(collection(fs,p),d)),
     doc:id=>({set:d=>soon(setDoc(doc(fs,p,id),d)),delete:()=>soon(deleteDoc(doc(fs,p,id)))})}),
   doc:p=>({onSnapshot:(n,e)=>onSnapshot(doc(fs,p),s=>n({id:s.id,exists:s.exists(),data:()=>s.data()}),e),set:d=>soon(setDoc(doc(fs,p),d))})
@@ -711,7 +753,7 @@ function startData(){
   const fail=e=>{clearTimeout(t);st.textContent=e?.code==='permission-denied'?'الحساب ده معندوش صلاحية — راجع قواعد Firestore':'حصلت مشكلة في تحميل البيانات'};
   db.collection('expenses').onSnapshot(s=>{
     if(!s.metadata.fromCache){clearTimeout(t);st.textContent=''}
-    exps=s.docs.map(d=>{const x=d.data();return{id:d.id,amount:+x.amount||0,cat:String(x.cat||''),date:String(x.date||''),month:String(x.month||''),note:String(x.note||''),by:String(x.by||''),ts:+x.ts||0}}).filter(e=>okD(e.date));
+    exps=s.docs.map(d=>{const x=d.data();return{id:d.id,amount:+x.amount||0,cat:String(x.cat||''),date:String(x.date||''),month:'',note:String(x.note||''),by:String(x.by||''),ts:+x.ts||0}}).filter(e=>okD(e.date));exps.forEach(e=>e.month=monthOf(e.date));
     render();if(openS===$('addSheet'))live();
   },fail);
   db.collection('moves').onSnapshot(s=>{
@@ -720,6 +762,7 @@ function startData(){
   },()=>{});
   db.collection('budgets').onSnapshot(s=>{const v={};s.docs.forEach(d=>{if(okM(d.id))v[d.id]=d.data()});vers=v;render()},()=>{});
   db.doc('settings/budget').onSnapshot(s=>{base=s.exists?s.data():null;render()},()=>{});
+  db.doc('settings/app').onSnapshot(s=>{const d=s.exists?s.data():null;appCfg={cycleDay:+d?.cycleDay||27,starts:d?.starts&&typeof d.starts==='object'?d.starts:{}};exps.forEach(e=>e.month=monthOf(e.date));if(followNow)month=nowM();render();if(openS===$('setSheet'))renderSetRows()},()=>{});
   db.doc('settings/categories').onSnapshot(s=>{const d=s.exists?s.data():null;catDefs={custom:Array.isArray(d?.custom)?d.custom:[],hidden:d?.hidden&&typeof d.hidden==='object'?d.hidden:{}};rebuildCats();render();if(openS===$('setSheet'))renderSetRows()},()=>{});
   db.collection('users').onSnapshot(s=>{s.docs.forEach(d=>{names[d.id]=String(d.data().name||'').split(' ')[0]});render()},()=>{});
 }
