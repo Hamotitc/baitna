@@ -218,6 +218,7 @@ tfoot td{font-weight:600;border-bottom:0}
 .cat .t em.trk{color:var(--ink);font-weight:600;font-size:14px}
 .notrack{font-size:13px;color:var(--mut);width:110px;text-align:center;flex:none}
 td small{font-weight:400}
+#newCatSheet #ncAmts{grid-template-columns:minmax(0,1fr)}
 @media(max-width:400px){.hero{grid-template-columns:112px minmax(0,1fr);gap:14px}.ring{width:112px;height:112px}.ring b{font-size:19px}.mon h1{font-size:18px;min-width:7.5em}.wk{grid-template-columns:6.2em minmax(0,1fr) minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -242,7 +243,7 @@ td small{font-weight:400}
 
   <main id="vMain">
     <section class="card hero" id="hero"></section>
-    <section class="card">
+    <section class="card" hidden>
       <h2>ليميت الأسبوع <small>من السبت للجمعة</small></h2>
       <div class="weeks" id="weeks"></div>
       <div id="limits"></div>
@@ -272,7 +273,7 @@ td small{font-weight:400}
       <h2>النقل بين البنود <button type="button" class="mini" id="openMove2"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>نقل جديد</button></h2>
       <div id="dMoves"></div>
     </section>
-    <section class="card">
+    <section class="card" hidden>
       <h2>ليميت الأسبوع على مدار الشهر</h2>
       <div id="dWeeks"></div>
     </section>
@@ -337,7 +338,7 @@ td small{font-weight:400}
   <div class="ncprev" id="ncPrev"></div>
   <input class="ncin" id="ncName" placeholder="اسم البند — مثلاً: مواصلات" maxlength="30" aria-label="اسم البند">
   <label class="chk"><input type="checkbox" id="ncTrack"> من غير ميزانية — للمتابعة بس (زي الدليفري)</label>
-  <div class="ncrow" id="ncAmts"><label>المبلغ في الشهر<input id="ncAmt" inputmode="numeric" placeholder="٠"></label><label>ليميت أسبوعي (اختياري)<input id="ncWk" inputmode="numeric" placeholder="من غير"></label></div>
+  <div class="ncrow" id="ncAmts"><label>المبلغ في الشهر<input id="ncAmt" inputmode="numeric" placeholder="٠"></label><label hidden>ليميت أسبوعي (اختياري)<input id="ncWk" inputmode="numeric" placeholder="من غير"></label></div>
   <p class="nclbl">الأيقونة</p><div class="picks" id="ncIcons"></div>
   <p class="nclbl">اللون</p><div class="dots" id="ncTints"></div>
   <label class="chk"><input type="checkbox" id="ncKids"> ضمن مصاريف العيال</label>
@@ -430,7 +431,8 @@ const orig=(c,m=month)=>c.track?0:num(planFor(m)?.budgets?.[c.id],c.budget);
 const baseWeekly=(c,m=month)=>num(planFor(m)?.weekly?.[c.id],c.weekly||0);
 const moveDelta=(id,m=month)=>moves.reduce((s,x)=>x.month!==m?s:x.to===id?s+x.amount:x.from===id?s-x.amount:s,0);
 const budget=(c,m=month)=>orig(c,m)+moveDelta(c.id,m);
-const weekly=(c,m=month)=>{const w=baseWeekly(c,m),o=orig(c,m);return w>0&&o>0?Math.max(0,w*budget(c,m)/o):w};
+const WEEKLY=false;
+const weekly=(c,m=month)=>{if(!WEEKLY)return 0;const w=baseWeekly(c,m),o=orig(c,m);return w>0&&o>0?Math.max(0,w*budget(c,m)/o):w};
 const monthExps=(m=month)=>exps.filter(e=>e.month===m);
 const spentM=(id,m=month,skip)=>exps.reduce((s,e)=>e.cat===id&&e.month===m&&e.id!==skip?s+e.amount:s,0);
 const partsOf=e=>{const n=e.spread>1?e.spread:1;if(n===1)return[[e.date,e.amount]];const w=wkStart(pd(e.date));return Array.from({length:n},(_,i)=>[i?iso(addD(w,7*i)):e.date,e.amount/n])};
@@ -676,7 +678,7 @@ function renderSetRows(){
   const hid=catDefs.hidden||{};const cycHTML=renderCycle();
   const hidden=ALL.filter(c=>hid[c.id]&&hid[c.id]<=month);
   $('setRows').innerHTML=cycHTML+CATS.map(c=>`<div class="r">${ico(c.id,36)}<label for="b_${esc(c.id)}">${esc(c.name)}<span class="sub">${c.track?'للمتابعة بس':'في الشهر'}</span></label>${c.track?'<span class="notrack">من غير ميزانية</span>':`<input id="b_${esc(c.id)}" inputmode="numeric" value="${orig(c)}">`}<button type="button" class="hide" data-hide="${esc(c.id)}" aria-label="إخفاء ${esc(c.name)}">${svg('M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9.5 6-.5.8-1.6 2.3-3.2 3.7M6.6 7.6C4.6 9 3.2 10.9 2.5 12c1 1.5 4.5 6 9.5 6 1.6 0 3-.4 4.3-1.1M9.9 10a3 3 0 0 0 4.2 4.2')}</button></div>`+
-    (c.weekly?`<div class="r sub-r"><label for="w_${esc(c.id)}">ليميت الأسبوع<span class="sub">${esc(c.short)}</span></label><input id="w_${esc(c.id)}" inputmode="numeric" value="${baseWeekly(c)}"></div>`:'')).join('')+
+    (WEEKLY&&c.weekly?`<div class="r sub-r"><label for="w_${esc(c.id)}">ليميت الأسبوع<span class="sub">${esc(c.short)}</span></label><input id="w_${esc(c.id)}" inputmode="numeric" value="${baseWeekly(c)}"></div>`:'')).join('')+
     `<button type="button" class="addcat" id="openNewCat">${svg('M12 5v14M5 12h14')}بند جديد</button>`+
     (hidden.length?`<p class="hid-h">بنود مخفية</p>`+hidden.map(c=>`<div class="r hid">${ico(c.id,36)}<label>${esc(c.name)}<span class="sub">مخفي من ${esc(monName(hid[c.id]))}</span></label><button type="button" class="mini" data-show="${esc(c.id)}">إظهار</button></div>`).join(''):'');
 }
@@ -738,7 +740,8 @@ $('setSheet').onsubmit=async ev=>{ev.preventDefault();
   if(!db){$('setErr').textContent='البيانات مش متاحة دلوقتي';return}
   const budgets={},wk={};
   for(const c of CATS){if(c.track)continue;const v=+latin($('b_'+c.id).value);if(!(v>=0)||$('b_'+c.id).value.trim()===''){$('setErr').textContent='راجع رقم '+c.name;return}budgets[c.id]=v;
-    if(c.weekly){const w=+latin($('w_'+c.id).value);if(!(w>=0)){$('setErr').textContent='راجع ليميت '+c.short;return}wk[c.id]=w}}
+    if(!WEEKLY){const w=planFor(month)?.weekly?.[c.id];if(typeof w==='number')wk[c.id]=w}
+    else if(c.weekly){const w=+latin($('w_'+c.id).value);if(!(w>=0)){$('setErr').textContent='راجع ليميت '+c.short;return}wk[c.id]=w}}
   try{await db.doc('budgets/'+month).set({budgets,weekly:wk,by:me||'',ts:Date.now()});closeSheet();toast(`الميزانية اتحفظت من ${monName(month)} ✓`)}catch(e){$('setErr').textContent=failMsg(e)}
 };
 
