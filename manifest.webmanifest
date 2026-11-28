@@ -1,0 +1,18 @@
+{
+  "name": "بيتنا",
+  "short_name": "بيتنا",
+  "description": "ميزانية البيت — مصروف الشهر وليميت الأسبوع وداش بورد",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f4f0",
+  "theme_color": "#2e6b67",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
