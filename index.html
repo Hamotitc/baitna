@@ -429,7 +429,7 @@ const isPast=m=>m<nowM();
 function weeksOf(m){const r=periodOf(m),f=pd(r.a),l=pd(r.b),out=[];
   for(let s=wkStart(f);s<=l;s=addD(s,7))out.push({a:iso(s),b:iso(addD(s,6)),s,e:addD(s,6)});return out}
 function limitHint(sp,lim){const left=lim-sp,p=lim?sp/lim:0,lv=level(p);
-  const txt=lv==='over'?`عديتوا الليميت بـ ${fmt(-left)} ج — حاولوا تقفوا الأسبوع ده`:lv==='warn'?`قربتوا توصلوا لليميت — باقي ${fmt(left)} ج بس`:`ماشيين كويس — باقي ${fmt(left)} ج`;
+  const txt=lv==='over'?`عديتوا الليميت بـ ${fmt(-left)} ج`:lv==='warn'?`قربتوا من الليميت — باقي ${fmt(left)} ج`:'';
   return{lv,txt,p}}
 
 /* ---------- month view ---------- */
@@ -450,7 +450,7 @@ function renderWeeks(){
   const w=ws.find(x=>x.a===selWeek);
   $('limits').innerHTML=CATS.filter(c=>weekly(c)>0).map(c=>{const lim=weekly(c),sp=spentIn(c.id,w.a,w.b),h=limitHint(sp,lim);
     return `<div class="lim"><div class="row">${ico(c.id,36)}<span class="nm">${esc(c.name)}</span><span class="amt">${fmt(sp)} / ${fmt(lim)} ج</span></div>
-    <div class="bar"><i class="${h.lv==='ok'?'':h.lv}" style="width:${Math.min(h.p*100,100)}%"></i></div><div class="hint ${h.lv}">${esc(h.txt)}</div></div>`}).join('')||'<p class="empty">مفيش بنود ليها ليميت أسبوعي</p>';
+    <div class="bar"><i class="${h.lv==='ok'?'':h.lv}" style="width:${Math.min(h.p*100,100)}%"></i></div>${h.txt?`<div class="hint ${h.lv}">${esc(h.txt)}</div>`:''}</div>`}).join('')||'<p class="empty">مفيش بنود ليها ليميت أسبوعي</p>';
   const on=$('weeks').querySelector('.on');on&&on.scrollIntoView({block:'nearest',inline:'center'});
 }
 function catRow(c){const sp=spentM(c.id),b=budget(c),d=moveDelta(c.id),left=b-sp,p=b?sp/b:(sp>0?1:0),lv=level(p);
@@ -568,7 +568,7 @@ function live(){
   const el=$('live'),c=CM[cat];el.className='live';el.textContent='';if(!c)return;
   const amt=+latin($('amt').value)||0,d=$('date').value||iso(new Date()),m=monthOf(d);
   if(weekly(c,m)>0){const ws=wkStart(pd(d)),lim=weekly(c,m),sp=spentIn(c.id,iso(ws),iso(addD(ws,6)),editId)+amt,h=limitHint(sp,lim);
-    el.className='live '+(h.lv==='ok'?'':h.lv);el.textContent=`${c.short} الأسبوع ده: ${fmt(sp)} من ${fmt(lim)} ج — ${h.txt}`}
+    el.className='live '+(h.lv==='ok'?'':h.lv);el.textContent=`${c.short} الأسبوع ده: ${fmt(sp)} من ${fmt(lim)} ج${h.txt?' — '+h.txt:''}`}
   else{const sp=spentM(c.id,m,editId)+amt,b=budget(c,m);
     el.className='live '+(sp>b?'over':'');el.textContent=sp>b?`كده هتعدوا ميزانية ${c.name} بـ ${fmt(sp-b)} ج`:`باقي في ${c.name} بعد المصروف ده: ${fmt(b-sp)} ج`}
 }
